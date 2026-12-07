@@ -21,16 +21,21 @@ import {
 
 const app = express();
 
-const allowedOrigins = [
+const developmentOrigins = [
   "http://localhost:5173",
   "http://localhost:5174"
 ];
+const clientOrigin = process.env.CLIENT_URL?.trim().replace(/\/+$/, "");
+const allowedOrigins = new Set([
+  clientOrigin,
+  ...(process.env.NODE_ENV === "production" ? [] : developmentOrigins)
+].filter(Boolean));
 
 app.use(helmet());
 
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin || allowedOrigins.has(origin)) {
       return callback(null, true);
     }
 

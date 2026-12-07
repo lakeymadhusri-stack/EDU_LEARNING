@@ -46,6 +46,42 @@ npm run dev
 ```
 Frontend: http://localhost:5173
 
+## Deploy on Render
+
+Create a Web Service for the backend and a Static Site for the frontend.
+
+### Backend Web Service
+- Root Directory: `edu-tribe/backend`
+- Build Command: `npm install`
+- Start Command: `npm start`
+- Add the backend environment variables listed below.
+
+### Frontend Static Site
+- Root Directory: `edu-tribe/frontend`
+- Build Command: `npm install && npm run build`
+- Publish Directory: `dist`
+- Set `VITE_API_URL` to `https://<your-backend-service>.onrender.com/api`.
+
+Set backend `CLIENT_URL` to the exact frontend URL Render assigns, without a trailing slash. Deploy the backend first, then the frontend, then update `CLIENT_URL` with the frontend URL and redeploy the backend if needed. The `public/_redirects` file keeps React Router routes working on refresh.
+
+### MongoDB Atlas and environment variables
+
+Create an Atlas cluster, a database user with a strong password, and a database. In Atlas Network Access, allow connections from Render. Render's outbound IPs may vary; if you use `0.0.0.0/0`, use a strong database password and restrict the database user's permissions. Never put this connection string in frontend variables or commit it.
+
+Backend service variables:
+- `PORT`: supplied by Render; do not hardcode a deployment port.
+- `NODE_ENV`: `production`
+- `MONGO_URI`: Atlas connection string, for example `mongodb+srv://<db-user>:<url-encoded-password>@<cluster-host>/<db-name>?retryWrites=true&w=majority`
+- `JWT_SECRET`: generate a long, unique secret and enter it only in Render's environment settings.
+- `JWT_EXPIRES_IN`: `7d` (or your chosen token lifetime)
+- `CLIENT_URL`: `https://<your-frontend-site>.onrender.com`
+- `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`: optional; add only providers you use.
+
+Frontend service variable:
+- `VITE_API_URL`: `https://<your-backend-service>.onrender.com/api`
+
+Do not upload local `.env` files. The `.env.example` files contain names and development placeholders only.
+
 ## 3. AI tutor setup
 Add one or more provider keys to `backend/.env`. Keys must never go in frontend `.env`.
 - `GEMINI_API_KEY`
