@@ -17,6 +17,11 @@ import {
 
 import api from "../services/api";
 import { useLanguage } from "../context/LanguageContext";
+import {
+  getSubjectKey,
+  isClassLevelMatch,
+  normalizeSubjectName
+} from "../utils/learningFilters";
 
 const categories = [
   "School",
@@ -27,7 +32,7 @@ const categories = [
 ];
 
 const classOptions = [
-  ...Array.from({ length: 10 }, (_, i) => `Class ${i + 1}`),
+  ...Array.from({ length: 12 }, (_, i) => `Class ${i + 1}`),
   "Intermediate MPC",
   "Intermediate BiPC",
   "Intermediate MEC",
@@ -78,39 +83,55 @@ const subjects = [
   "Other"
 ];
 
-const normalizeClassName = (value) => {
-  const trimmed = value?.trim() || "";
-  const ordinal = trimmed.match(/^(?:class\s*)?(\d+)(?:st|nd|rd|th)$/i);
-  return ordinal ? `class ${ordinal[1]}` : trimmed.toLowerCase();
-};
-
-const isCourseAssignedToClass = (courseClass, selectedClass) => {
-  const storedClass = courseClass?.trim();
-
-  return (
-    normalizeClassName(storedClass) === normalizeClassName(selectedClass) ||
-    (
-      /^Class ([6-9]|10)$/.test(selectedClass) &&
-      storedClass === "Class 6–10"
-    )
-  );
-};
-
-const normalizeSubjectName = (subject) => {
-  const trimmed = subject?.trim() || "";
-  return ["math", "maths"].includes(trimmed.toLowerCase())
-    ? "Mathematics"
-    : trimmed;
-};
-
 const uniqueSubjects = (items) => [
   ...new Map(
     items
       .map(normalizeSubjectName)
       .filter(Boolean)
-      .map((subject) => [subject.toLowerCase(), subject])
+      .map((subject) => [getSubjectKey(subject), subject])
   ).values()
 ];
+
+const getDefaultSubjectsForClass = (classLevel) => {
+  const level = typeof classLevel === "string" ? classLevel : "";
+  const schoolClass = level.match(/^Class (\d+)$/);
+
+  if (schoolClass) {
+    const classNumber = Number(schoolClass[1]);
+
+    if (classNumber <= 5) {
+      return ["Mathematics", "English", "Telugu", "Environmental Studies", "Hindi"];
+    }
+
+    if (classNumber <= 7) {
+      return ["Mathematics", "English", "Telugu", "Hindi", "General Science", "Social Studies"];
+    }
+
+    return ["Mathematics", "English", "Telugu", "Hindi", "Physical Science", "Biological Science", "Social Studies"];
+  }
+
+  const intermediateGroup = level.match(/^Intermediate (MPC|BiPC|MEC|CEC|HEC)$/);
+  const intermediateSubjects = {
+    MPC: ["Mathematics", "Physics", "Chemistry", "English"],
+    BiPC: ["Botany", "Zoology", "Physics", "Chemistry", "English"],
+    MEC: ["Mathematics", "Economics", "Commerce", "English"],
+    CEC: ["Civics", "Economics", "Commerce", "English"],
+    HEC: ["History", "Economics", "Civics", "English"]
+  };
+
+  if (intermediateGroup) return intermediateSubjects[intermediateGroup[1]];
+  if (level === "Research / PhD") {
+    return ["Research Methodology", "Academic Writing", "Data Analysis"];
+  }
+  if (level === "Degree") {
+    return ["Mathematics", "Physics", "Chemistry", "English", "Economics", "Computer Science", "Accountancy"];
+  }
+  if (level === "PG") {
+    return ["Advanced Mathematics", "Research Methodology", "Economics", "Management", "Computer Science"];
+  }
+
+  return subjects;
+};
 
 const emptyForm = {
   title: "",
@@ -217,19 +238,19 @@ export default function AdminStudyMaterials() {
     const classSubjects = uniqueSubjects([
       ...courseRecords
         .filter((course) =>
-          isCourseAssignedToClass(course.classLevel, form.classLevel)
+          isClassLevelMatch(course.classLevel, form.classLevel)
         )
         .map((course) => course.subject || course.title),
       ...materials
         .filter((material) =>
-          isCourseAssignedToClass(material.classLevel, form.classLevel)
+          isClassLevelMatch(material.classLevel, form.classLevel)
         )
         .map((material) => material.subject)
     ]);
 
     const options = classSubjects.length
       ? classSubjects
-      : subjects;
+      : getDefaultSubjectsForClass(form.classLevel);
 
     return editingId && form.subject && !options.includes(form.subject)
       ? [...options, form.subject]
@@ -250,15 +271,15 @@ export default function AdminStudyMaterials() {
     if (name === "classLevel") {
       const classSubjects = uniqueSubjects([
         ...courseRecords
-          .filter((course) => isCourseAssignedToClass(course.classLevel, value))
+          .filter((course) => isClassLevelMatch(course.classLevel, value))
           .map((course) => course.subject || course.title),
         ...materials
-          .filter((material) => isCourseAssignedToClass(material.classLevel, value))
+          .filter((material) => isClassLevelMatch(material.classLevel, value))
           .map((material) => material.subject)
       ]);
       const nextSubjects = classSubjects.length
         ? classSubjects
-        : subjects;
+        : getDefaultSubjectsForClass(value);
 
       setForm((previous) => ({
         ...previous,

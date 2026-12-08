@@ -8,6 +8,11 @@ import {
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
+import {
+  getSubjectKey,
+  isClassLevelMatch,
+  normalizeSubjectName
+} from "../utils/learningFilters";
 
 // =====================================================
 // EDU TRIBE PRELOADED LIBRARY
@@ -240,36 +245,6 @@ const getSubjectsForLevel = (level) => {
   return [];
 };
 
-const isMaterialLevelMatch = (materialLevel, selectedLevel) => {
-  const storedLevel = materialLevel?.trim();
-  if (!storedLevel) return true;
-
-  const normalizeLevel = (value) => {
-    const trimmed = value.trim();
-    const ordinal = trimmed.match(/^(?:class\s*)?(\d+)(?:st|nd|rd|th)$/i);
-    return ordinal ? `class ${ordinal[1]}` : trimmed.toLowerCase();
-  };
-
-  if (normalizeLevel(storedLevel) === normalizeLevel(selectedLevel)) {
-    return true;
-  }
-
-  return (
-    /^Class ([6-9]|10)$/.test(selectedLevel) &&
-    storedLevel === "Class 6–10"
-  );
-};
-
-const normalizeSubjectName = (subject) => {
-  const trimmed = subject?.trim() || "";
-  return ["math", "maths"].includes(trimmed.toLowerCase())
-    ? "Mathematics"
-    : trimmed;
-};
-
-const getSubjectKey = (subject) =>
-  normalizeSubjectName(subject).toLowerCase();
-
 const getUnitsForSubject = (subject) => {
   return UNIT_TITLES.map((title, index) => ({
     id: `${subject}-${index + 1}`,
@@ -373,38 +348,50 @@ export default function Library() {
   useEffect(() => {
     let active = true;
 
-    const loadLibraryData = async () => {
-      setLoading(true);
-      setError("");
-      setCourseError("");
+    setLoading(true);
+    setError("");
 
-      const [materialsResult, coursesResult] = await Promise.allSettled([
-        api.get("/study-materials"),
-        api.get("/courses")
-      ]);
+    api.get("/study-materials", {
+      params: { classLevel: selectedLevel }
+    })
+      .then((response) => {
+        if (active) {
+          setUploadedMaterials(response.data.materials || []);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setUploadedMaterials([]);
+          setError("Uploaded materials are temporarily unavailable. Built-in library is still available.");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-      if (!active) return;
-
-      if (materialsResult.status === "fulfilled") {
-        setUploadedMaterials(materialsResult.value.data.materials || []);
-      } else {
-        setError("Uploaded materials are temporarily unavailable. Built-in library is still available.");
-      }
-
-      if (coursesResult.status === "fulfilled") {
-        setCourseRecords(
-          Array.isArray(coursesResult.value.data)
-            ? coursesResult.value.data
-            : []
-        );
-      } else {
-        setCourseError("Class-specific subjects could not be loaded. Showing the built-in subject list.");
-      }
-
-      setLoading(false);
+    return () => {
+      active = false;
     };
+  }, [selectedLevel]);
 
-    loadLibraryData();
+  useEffect(() => {
+    let active = true;
+
+    api.get("/courses")
+      .then((response) => {
+        if (active) {
+          setCourseRecords(
+            Array.isArray(response.data) ? response.data : []
+          );
+          setCourseError("");
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setCourseRecords([]);
+          setCourseError("Class-specific subjects could not be loaded. Showing the built-in subject list.");
+        }
+      });
 
     return () => {
       active = false;
@@ -416,13 +403,13 @@ export default function Library() {
       ...courseRecords
         .filter((course) =>
           course.classLevel &&
-          isMaterialLevelMatch(course.classLevel, selectedLevel)
+          isClassLevelMatch(course.classLevel, selectedLevel)
         )
         .map((course) => course.subject || course.title),
       ...uploadedMaterials
         .filter((material) =>
           material.classLevel &&
-          isMaterialLevelMatch(material.classLevel, selectedLevel)
+          isClassLevelMatch(material.classLevel, selectedLevel)
         )
         .map((material) => material.subject)
     ]
@@ -460,13 +447,13 @@ export default function Library() {
 
   const matchingUploads = useMemo(() => {
     return uploadedMaterials.filter((material) => {
-      const levelMatch = isMaterialLevelMatch(
+      const levelMatch = isClassLevelMatch(
         material.classLevel,
-        selectedLevel
+        selectedLevel,
+        true
       );
 
       const subjectMatch =
-        !material.subject ||
         !selectedSubject ||
         getSubjectKey(material.subject) === getSubjectKey(selectedSubject);
 
@@ -520,7 +507,13 @@ export default function Library() {
 
       const response = await api.get(
         `/study-materials/${material._id}/download`,
-        { responseType: "blob" }
+        {
+          params: {
+            classLevel: selectedLevel,
+            subject: selectedSubject
+          },
+          responseType: "blob"
+        }
       );
 
       const blob = new Blob([response.data], {
@@ -538,8 +531,13 @@ export default function Library() {
       link.remove();
 
       window.URL.revokeObjectURL(url);
-    } catch {
-      alert(t("Unable to download this material."));
+    } catch (downloadError) {
+      alert(
+        t(
+          downloadError.response?.data?.message ||
+          "Unable to download this material."
+        )
+      );
     }
   };
 

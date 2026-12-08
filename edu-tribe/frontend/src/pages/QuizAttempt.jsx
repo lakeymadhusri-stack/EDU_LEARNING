@@ -128,7 +128,7 @@ export default function QuizAttempt() {
 
   if (loading) {
     return (
-      <div className="loading-screen">
+        <div className="loading-screen quiz-attempt-page">
         {t("Loading quiz questions...")}
       </div>
     );
@@ -136,9 +136,10 @@ export default function QuizAttempt() {
 
   if (error || !quiz) {
     return (
-      <div className="notice">
+      <div className="notice quiz-attempt-page">
         {t(error || "Quiz not found.")}
         <button
+          type="button"
           className="primary-button"
           onClick={() => navigate(returnPath)}
         >
@@ -151,16 +152,17 @@ export default function QuizAttempt() {
   // Result screen
   if (result) {
     return (
-      <div>
+      <div className="quiz-attempt-page">
         <button
+          type="button"
           className="text-link"
           onClick={() => navigate(returnPath)}
         >
           <ArrowLeft size={16} /> {t(isExam ? "Back to exams" : "Back to quizzes")}
         </button>
 
-        <section className="panel" style={{ marginTop: 20, padding: 24 }}>
-          <CheckCircle size={42} />
+        <section className="panel quiz-result-panel">
+          <CheckCircle className="quiz-result-icon" size={42} />
 
           <span className="eyebrow">
             {t(isExam ? "EXAM SUBMITTED" : "QUIZ COMPLETED")}
@@ -173,11 +175,11 @@ export default function QuizAttempt() {
             </p>
           )}
 
-          <h2>
+          <h2 className="quiz-score">
             {t("Your marks:")} {result.score} / {result.total}
           </h2>
 
-          <h2>{result.percentage}%</h2>
+          <h2 className="quiz-percentage">{result.percentage}%</h2>
 
           <div className="quiz-feedback">
             <strong>{t("Feedback")}</strong>
@@ -185,16 +187,13 @@ export default function QuizAttempt() {
           </div>
         </section>
 
-        <section className="panel" style={{ marginTop: 20, padding: 24 }}>
+        <section className="panel quiz-explanations-panel">
           <h2>{t(isExam ? "Exam answer review" : "Answer explanations")}</h2>
 
           {result.explanations.map((item, index) => (
             <div
               key={index}
-              style={{
-                padding: 16,
-                borderBottom: "1px solid #ddd"
-              }}
+              className="quiz-explanation-row"
             >
               <b>
                 {index + 1}. {item.question}
@@ -231,15 +230,16 @@ export default function QuizAttempt() {
   const totalQuestions = quiz.questions.length;
 
   return (
-    <div>
+    <div className="quiz-attempt-page">
       <button
+        type="button"
         className="text-link"
         onClick={() => navigate(returnPath)}
       >
       <ArrowLeft size={16} /> {t(isExam ? "Back to exams" : "Back to quizzes")}
       </button>
 
-      <div className="page-heading" style={{ marginTop: 20 }}>
+      <div className="page-heading quiz-attempt-heading">
         <div>
           <span className="eyebrow">
             {t(isExam ? "EXAM IN PROGRESS" : "QUIZ PRACTICE")}
@@ -263,6 +263,7 @@ export default function QuizAttempt() {
         <div className="notice">
           {t(message)}
           <button
+            type="button"
             className="outline-button"
             onClick={submitQuiz}
             disabled={submitting}
@@ -272,50 +273,34 @@ export default function QuizAttempt() {
         </div>
       )}
 
-      <section className="panel" style={{ padding: 24 }}>
+      <section className="panel quiz-question-panel">
         <div className="eyebrow">
           {t("QUESTION {current}", { current: currentIndex + 1 })}
         </div>
 
         <h2>{question.question}</h2>
 
-        <div style={{ display: "grid", gap: 12, marginTop: 20 }}>
+        <div className="quiz-answer-options">
           {question.options.map((option, optionIndex) => (
             <button
               type="button"
               key={optionIndex}
-              className="outline-button"
+              className={`quiz-option${answers[currentIndex] === optionIndex ? " selected" : ""}`}
               onClick={() =>
                 setAnswers(previous => ({
                   ...previous,
                   [currentIndex]: optionIndex
                 }))
               }
-              style={{
-                justifyContent: "flex-start",
-                padding: 16,
-                border: answers[currentIndex] === optionIndex
-                  ? "2px solid #00aeba"
-                  : "1px solid #ddd",
-                background: answers[currentIndex] === optionIndex
-                  ? "#e4f9fb"
-                  : "transparent"
-              }}
             >
               {String.fromCharCode(65 + optionIndex)}. {option}
             </button>
           ))}
         </div>
 
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 10,
-            marginTop: 24
-          }}
-        >
+        <div className="quiz-attempt-actions">
           <button
+            type="button"
             className="outline-button"
             disabled={currentIndex === 0}
             onClick={() => setCurrentIndex(index => index - 1)}
@@ -325,6 +310,7 @@ export default function QuizAttempt() {
 
           {currentIndex < totalQuestions - 1 ? (
             <button
+              type="button"
               className="primary-button"
               onClick={() => setCurrentIndex(index => index + 1)}
             >
@@ -332,6 +318,7 @@ export default function QuizAttempt() {
             </button>
           ) : (
             <button
+              type="button"
               className="primary-button"
               onClick={submitQuiz}
               disabled={submitting}
@@ -345,23 +332,16 @@ export default function QuizAttempt() {
         </div>
       </section>
 
-      <section className="panel" style={{ marginTop: 20, padding: 20 }}>
+      <section className="panel quiz-navigation-panel">
         <b>{t("Question navigation")}</b>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }}>
+        <div className="quiz-question-navigation">
           {quiz.questions.map((_, index) => (
             <button
+              type="button"
               key={index}
-              className="outline-button"
+              className={`outline-button${currentIndex === index ? " current" : ""}${answers[index] !== undefined ? " answered" : ""}`}
               onClick={() => setCurrentIndex(index)}
-              style={{
-                minWidth: 42,
-                background: currentIndex === index
-                  ? "#eaf3e7"
-                  : answers[index] !== undefined
-                  ? "#f0f0f0"
-                  : "transparent"
-              }}
             >
               {index + 1}
               {answers[index] !== undefined ? " ✓" : ""}

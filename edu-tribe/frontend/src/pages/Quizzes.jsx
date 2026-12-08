@@ -82,11 +82,12 @@ export default function Quizzes() {
   }, [selected, t]);
 
   const openQuiz = (quiz) => {
-    navigate(`/quizzes/${quiz._id}`);
+    const source = quiz.kind === "exam" ? "?source=exam" : "";
+    navigate(`/quizzes/${quiz._id}${source}`);
   };
 
   return (
-    <div>
+    <div className="quiz-page">
       <div className="page-heading">
         <div>
           <span className="eyebrow">
@@ -147,7 +148,10 @@ export default function Quizzes() {
                 <ClipboardCheck />
               </div>
 
-              <div>
+              <div className="quiz-row-info">
+                <span className={`quiz-type-badge${quiz.kind === "exam" ? " exam" : ""}`}>
+                  {t(quiz.kind === "exam" ? "Exam" : "Practice quiz")}
+                </span>
                 <b>{quiz.title}</b>
 
                 <p>
@@ -158,10 +162,11 @@ export default function Quizzes() {
               </div>
 
               <button
+                type="button"
                 className="outline-button"
                 onClick={() => openQuiz(quiz)}
               >
-                {t("Start quiz")}
+                {t(quiz.kind === "exam" ? "Start exam" : "Start quiz")}
                 <ArrowUpRight size={16} />
               </button>
             </div>

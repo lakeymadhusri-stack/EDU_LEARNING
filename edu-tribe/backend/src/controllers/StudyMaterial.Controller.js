@@ -4,6 +4,10 @@ import path from "path";
 
 import StudyMaterial from "../models/StudyMaterial.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import {
+  isMaterialAllowedForClass,
+  isMaterialAllowedForSubject
+} from "../utils/studyMaterialFilters.js";
 
 // Validate external URLs
 const isValidHttpUrl = (value) => {
@@ -13,23 +17,6 @@ const isValidHttpUrl = (value) => {
   } catch {
     return false;
   }
-};
-
-// Check whether a material belongs to a particular class
-const isMaterialAllowedForClass = (material, studentClass) => {
-  if (material.classLevel === "") return true;
-
-  if (material.classLevel === studentClass) return true;
-
-  // Backward compatibility for older Class 6–10 materials
-  if (
-    /^Class ([6-9]|10)$/.test(studentClass) &&
-    material.classLevel === "Class 6–10"
-  ) {
-    return true;
-  }
-
-  return false;
 };
 
 // ADMIN: Upload PDF study material
@@ -117,9 +104,14 @@ export const createStudyMaterialLink = asyncHandler(async (req, res) => {
   });
 });
 
-// STUDENT: Get all published materials for Classes 1–10
+// STUDENT: Get published materials for the selected class.
 export const getStudyMaterials = asyncHandler(async (req, res) => {
-  const materials = await StudyMaterial.find({
+  const requestedClass =
+    typeof req.query.classLevel === "string" && req.query.classLevel.trim()
+      ? req.query.classLevel.trim()
+      : req.user.classLevel || "";
+
+  const allMaterials = await StudyMaterial.find({
     isPublished: true
   })
     .populate("uploadedBy", "name")
@@ -131,9 +123,13 @@ export const getStudyMaterials = asyncHandler(async (req, res) => {
       createdAt: -1
     });
 
+  const materials = allMaterials.filter((material) =>
+    isMaterialAllowedForClass(material, requestedClass)
+  );
+
   res.json({
     count: materials.length,
-    classLevel: req.user.classLevel || "",
+    classLevel: requestedClass,
     materials
   });
 });
@@ -246,11 +242,24 @@ export const downloadStudyMaterial = asyncHandler(async (req, res) => {
 
   // Students can download only materials assigned to their class
   if (!isAdmin) {
-    const studentClass = req.user.classLevel || "";
+    const selectedClass =
+      typeof req.query.classLevel === "string" && req.query.classLevel.trim()
+        ? req.query.classLevel.trim()
+        : req.user.classLevel || "";
 
-    if (!isMaterialAllowedForClass(material, studentClass)) {
+    if (!isMaterialAllowedForClass(material, selectedClass)) {
       return res.status(403).json({
-        message: "This study material is not assigned to your class."
+        message: "This study material is not assigned to the selected class."
+      });
+    }
+
+    if (
+      typeof req.query.subject === "string" &&
+      req.query.subject.trim() &&
+      !isMaterialAllowedForSubject(material, req.query.subject)
+    ) {
+      return res.status(403).json({
+        message: "This study material is not assigned to the selected subject."
       });
     }
   }

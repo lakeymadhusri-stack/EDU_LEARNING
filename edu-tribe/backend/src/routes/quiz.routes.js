@@ -139,7 +139,7 @@ router.get(
   })
 );
 
-// Student: get published practice quizzes for a course.
+// Student: get published practice quizzes and exams for a course.
 router.get(
   "/course/:courseId",
   asyncHandler(async (req, res) => {
@@ -147,7 +147,7 @@ router.get(
       course: req.params.courseId,
       published: true,
       $or: [
-        { kind: "practice" },
+        { kind: { $in: ["practice", "exam"] } },
         { kind: { $exists: false } }
       ]
     }).lean();

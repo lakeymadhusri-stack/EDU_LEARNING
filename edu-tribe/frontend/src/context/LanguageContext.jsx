@@ -137,6 +137,8 @@ const teluguMessages = {
   "Loading quizzes...": "క్విజ్‌లు లోడ్ అవుతున్నాయి...",
   "Could not load courses. Start the backend.": "కోర్సులను లోడ్ చేయలేకపోయాం. బ్యాకెండ్‌ను ప్రారంభించండి.",
   "Could not load quizzes for this course.": "ఈ కోర్సుకు క్విజ్‌లను లోడ్ చేయలేకపోయాం.",
+  "Exam": "పరీక్ష",
+  "Practice quiz": "అభ్యాస క్విజ్",
   "Start quiz": "క్విజ్ ప్రారంభించండి",
   "No published quizzes for this course yet.": "ఈ కోర్సుకు ఇంకా ప్రచురించిన క్విజ్‌లు లేవు.",
   "YOUR PERSONAL LEARNING COMPANION": "మీ వ్యక్తిగత అభ్యాస సహచరుడు",
