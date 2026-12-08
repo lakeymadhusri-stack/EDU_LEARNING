@@ -1,4 +1,4 @@
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import { Bell, Search } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -8,6 +8,19 @@ import LanguageSwitcher from "./LanguageSwitcher";
 export default function Layout() {
   const { user } = useAuth();
   const { t } = useLanguage();
+  const { pathname } = useLocation();
+
+  const pageLabels = {
+    "/": "Dashboard",
+    "/courses": "My Learning",
+    "/library": "Study Materials",
+    "/quizzes": "Practice Tests",
+    "/tutor": "AI Smart Tutor",
+    "/exams": "Exam Centre"
+  };
+  const currentPage = Object.entries(pageLabels).find(([path]) =>
+    path === "/" ? pathname === "/" : pathname.startsWith(path)
+  )?.[1] || "Dashboard";
 
   return (
     <div className="app-shell">
@@ -18,7 +31,7 @@ export default function Layout() {
             <span className="brand-mark">E</span> EDU TRIBE
           </div>
           <div className="crumb">
-            {t("Learning space")} <span>/</span> <b>{t("Dashboard")}</b>
+            {t("Learning space")} <span>/</span> <b>{t(currentPage)}</b>
           </div>
           <div className="top-actions">
             <div className="search-mini">
